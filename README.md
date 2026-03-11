@@ -1,3 +1,5 @@
+## 1. 项目整体链路
+
 ```mermaid
 flowchart TD
     A["data.csv + images/<br/>原始商品数据与图片"]
@@ -20,6 +22,8 @@ flowchart TD
     O --> Q
     P --> Q
 ```
+
+## 2. 数据集构建与模型训练
 
 ```mermaid
 flowchart TD
@@ -50,6 +54,8 @@ flowchart TD
     Q --> S["retrieval/retrieval_meta.csv<br/>保存图片路径、类别、描述信息"]
 ```
 
+## 3. 模型结构
+
 ```mermaid
 flowchart TD
     A["图片输入<br/>224x224 RGB"] --> B["MobileNetV3-small<br/>图像编码器"]
@@ -76,6 +82,8 @@ flowchart TD
     P --> R["总损失 = 分类损失 + align_weight * 对齐损失"]
     Q --> R
 ```
+
+## 4. 前端推理链路
 
 ```mermaid
 flowchart TD
