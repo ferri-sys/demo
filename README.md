@@ -24,29 +24,30 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["new.csv + images/<br/>筛选后的训练数据与图片"] --> B["multimodal_pipeline.py / build_dataset<br/>构建训练数据集"]
-    B --> C["清洗标题、描述、类别字段"]
-    C --> D["生成图片路径和中文描述"]
-    D --> E["提取关键词"]
-    E --> F["生成基础商品描述"]
-    F --> G["dataset_multimodal.csv<br/>输出多模态训练数据集"]
-    G --> H["multimodal_pipeline.py / train_model<br/>开始训练模型"]
-    H --> I["划分训练集、验证集、测试集"]
-    I --> J["图像编码<br/>提取图片特征"]
-    I --> K["文本编码<br/>提取文本特征"]
-    J --> L["特征融合"]
-    K --> L
-    L --> M["商品类别预测"]
-    M --> N["计算分类损失"]
-    J --> O["计算图文对齐损失"]
-    K --> O
-    N --> P["合并损失并更新模型"]
-    O --> P
-    P --> Q["checkpoints/multimodal.pt<br/>保存模型权重"]
-    P --> R["checkpoints/label_map.json<br/>保存类别映射"]
-    P --> S["result/<br/>保存训练曲线与评估结果"]
-    P --> T["build_retrieval_index<br/>构建商品检索库"]
-    T --> U["retrieval/retrieval_index.npz<br/>保存向量索引"]
-    T --> V["retrieval/retrieval_meta.csv<br/>保存商品描述元数据"]
+    B --> C["数据集处理<br/>清洗标题、描述、类别<br/>生成 image_path、description_zh、keywords、gen_description"]
+    C --> D["dataset_multimodal.csv<br/>多模态训练数据集"]
+
+    D --> E["multimodal_pipeline.py / train_model<br/>开始训练"]
+    E --> F["训练框架<br/>PyTorch + torchvision + transformers"]
+    E --> G["数据划分<br/>按类别分层切分 train / val / test = 8 : 1 : 1"]
+    E --> H["数据加载<br/>Dataset + DataLoader<br/>图片 Resize 224x224 + Normalize<br/>文本使用 bert-tiny tokenizer，max_length=128"]
+    E --> I["模型结构<br/>图像编码器 MobileNetV3-small<br/>文本编码器 prajjwal1/bert-tiny<br/>图像/文本分别映射到 256 维后拼接<br/>最后接线性分类层"]
+    E --> J["训练方式<br/>优化器 AdamW，lr=2e-4<br/>分类损失 CrossEntropyLoss<br/>对齐损失为图文双向匹配损失<br/>总损失 = 分类损失 + align_weight * 对齐损失"]
+    F --> K["训练循环<br/>按 epoch 迭代，计算训练损失与验证集准确率"]
+    G --> K
+    H --> K
+    I --> K
+    J --> K
+
+    K --> L["训练输出"]
+    L --> M["checkpoints/multimodal.pt<br/>保存模型权重"]
+    L --> N["checkpoints/label_map.json<br/>保存类别映射"]
+    L --> O["result/<br/>保存损失曲线、验证准确率、测试准确率、混淆矩阵等结果"]
+
+    K --> P["build_retrieval_index<br/>基于训练后的融合特征建立检索库"]
+    P --> Q["索引构建过程<br/>过滤低质量描述<br/>用 model.encode 提取图文融合向量<br/>做 L2 归一化后写入索引"]
+    Q --> R["retrieval/retrieval_index.npz<br/>保存商品向量索引"]
+    Q --> S["retrieval/retrieval_meta.csv<br/>保存图片路径、类别、描述信息"]
 ```
 
 ```mermaid
