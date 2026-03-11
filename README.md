@@ -52,6 +52,33 @@ flowchart TD
 
 ```mermaid
 flowchart TD
+    A["图片输入<br/>224x224 RGB"] --> B["MobileNetV3-small<br/>图像编码器"]
+    B --> C["image_proj<br/>线性层映射到 256 维"]
+
+    D["文本输入<br/>description_zh"] --> E["bert-tiny tokenizer<br/>截断/补齐到 128"]
+    E --> F["prajjwal1/bert-tiny<br/>文本编码器"]
+    F --> G["取 CLS 向量"]
+    G --> H["text_proj<br/>线性层映射到 256 维"]
+
+    C --> I["特征拼接<br/>图像 256 维 + 文本 256 维"]
+    H --> I
+    I --> J["classifier<br/>线性分类层"]
+    J --> K["类别 logits"]
+    K --> L["预测商品类别"]
+
+    C --> M["图像特征归一化"]
+    H --> N["文本特征归一化"]
+    M --> O["图文相似度矩阵"]
+    N --> O
+    O --> P["图文对齐损失"]
+
+    K --> Q["分类损失"]
+    P --> R["总损失 = 分类损失 + align_weight * 对齐损失"]
+    Q --> R
+```
+
+```mermaid
+flowchart TD
     A["app_streamlit.py<br/>打开前端页面"] --> B["上传一张或多张商品图片"]
     B --> C["load_artifacts<br/>加载模型与类别映射"]
     C --> D["checkpoints/multimodal.pt<br/>读取模型权重"]
@@ -63,7 +90,7 @@ flowchart TD
     E --> I
     F --> I
     H --> I
-    I --> J["提取图片和文本的联合特征"]
+    I --> J["提取图片特征"]
     J --> K["预测商品所属大类"]
     J --> L["生成查询向量"]
     L --> M["在检索库中查找最相似商品"]
